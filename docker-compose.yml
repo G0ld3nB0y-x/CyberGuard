@@ -1,0 +1,94 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-cyberguard}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-cyberguard}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-cyberguard}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [backend_net]
+    ports:
+      - "127.0.0.1:5432:5432"   # local only; remove in production
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a $${REDIS_PASSWORD} ping | grep PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    networks: [scan_net]     # NOT published on the host
+
+  backend:
+    build: ./backend
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-cyberguard}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-cyberguard}
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks: [backend_net, scan_net]
+    ports:
+      - "127.0.0.1:8001:8000"
+
+  # Application worker: has database access, ingests and validates scan results.
+  worker:
+    build: ./backend
+    command: ["celery", "-A", "app.worker.celery_app", "worker", "-Q", "app", "-c", "2", "--loglevel=INFO"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-cyberguard}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-cyberguard}
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks: [backend_net, scan_net]
+
+  # Scanner worker: ISOLATED. No env_file, no database URL, no application secret, not on backend_net:
+  # it only knows the broker URL and cannot even resolve the database host.
+  scanner:
+    build: ./scanner
+    environment:
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks: [scan_net]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
+    pids_limit: 256
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Baked at build time: the address the BROWSER uses to reach the API.
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8001}
+    depends_on:
+      - backend
+    ports:
+      - "127.0.0.1:3000:3000"
+
+networks:
+  backend_net: {}
+  scan_net: {}
+
+volumes:
+  pgdata:

@@ -1,0 +1,10 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: dark; }
+html, body { background: #0a0f1c; color: #e8ecf3; }
+body { font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+*:focus-visible { outline: 2px solid #10b981; outline-offset: 2px; border-radius: 4px; }
+::selection { background: #10b98133; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

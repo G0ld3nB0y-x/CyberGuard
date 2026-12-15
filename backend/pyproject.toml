@@ -1,0 +1,13 @@
+[tool.ruff]
+line-length = 170
+target-version = "py312"
+exclude = ["alembic/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+ignore = ["B008"]  # FastAPI Depends() in defaults is idiomatic
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106", "E501", "E701", "E702", "E731", "B023", "S104", "F811"]
+"app/services/report_text.py" = ["E501"]
+"app/services/report_pdf.py" = ["E501", "E702", "E731"]

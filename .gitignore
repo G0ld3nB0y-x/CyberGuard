@@ -1,0 +1,27 @@
+.env
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.venv/
+node_modules/
+.next/
+*.db
+
+# Environment files
+.env.*
+!.env.example
+
+# Build and coverage
+coverage/
+dist/
+build/
+
+# Python environments
+venv/
+ENV/
+
+# Secrets and certificates
+*.pem
+*.key
+*.p12
+*.pfx

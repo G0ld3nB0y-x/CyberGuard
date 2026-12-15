@@ -124,6 +124,14 @@ no account enumeration · one-time hashed e-mail tokens · strict server-side RB
 analyst > viewer) · tenant isolation via membership-scoped lookup (non-members get 404) ·
 audit log · security headers · CORS allow-list · rate limiting on auth routes · generic 500 errors.
 
+## 📸 Screenshots
+
+### Login
+![CyberGuard Login](docs/screenshots/login.png)
+
+### Dashboard
+![CyberGuard Dashboard](docs/screenshots/dashboard.png)
+
 ## What is / is NOT implemented
 Implemented: users, auth, e-mail verification, password reset, organizations, members, invitations,
 roles, audit log, health checks, migrations, tests, CI, web UI (auth pages, app shell, org switcher,
